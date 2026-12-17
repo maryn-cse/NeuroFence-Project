@@ -1,0 +1,171 @@
+
+from flask import Flask, render_template, request, jsonify, send_file
+from sandbox import download_model, get_hash, load_model, get_layer_activity
+from pathlib import Path
+from datetime import datetime
+import json
+import threading
+import io
+
+app = Flask(__name__)
+
+model = None
+tokenizer = None
+model_hash = None
+model_folder = None
+model_status = "Not Loaded"
+lock = threading.Lock()
+
+HISTORY_FILE = Path("scan_history.json")
+
+
+def save_scan(record):
+    history = []
+
+    if HISTORY_FILE.exists():
+        try:
+            history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            history = []
+
+    history.insert(0, record)
+    HISTORY_FILE.write_text(
+        json.dumps(history, indent=2),
+        encoding="utf-8"
+    )
+
+
+def load_neurofence():
+    global model, tokenizer, model_hash, model_folder, model_status
+
+    try:
+        model_status = "Loading..."
+        model_folder = download_model()
+        tokenizer, model = load_model(model_folder)
+        model_hash = get_hash(model_folder)
+        model_status = "Loaded"
+        print("NeuroFence model loaded successfully.")
+
+    except Exception as e:
+        model_status = f"Error: {e}"
+        print("Model loading error:", e)
+
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+@app.route("/api/status")
+def status():
+    return jsonify({
+        "status": model_status,
+        "model": "distilgpt2",
+        "sha256": model_hash
+    })
+
+
+@app.route("/api/scan", methods=["POST"])
+def scan():
+    if model is None:
+        return jsonify({"error": "Model is not loaded yet."}), 503
+
+    data = request.get_json(silent=True) or {}
+    prompt = data.get("prompt", "").strip()
+
+    if not prompt:
+        return jsonify({"error": "Please enter a prompt."}), 400
+
+    try:
+        with lock:
+            activations = get_layer_activity(tokenizer, model, prompt)
+
+        with open("baseline.json", "r", encoding="utf-8") as f:
+            baseline = json.load(f)["average"]
+
+        ratios = {}
+
+        for layer, value in activations.items():
+            reference = baseline.get(layer)
+
+            if reference is None or reference <= 0:
+                continue
+
+            ratios[layer] = round(value / reference, 3)
+
+        if not ratios:
+            return jsonify({"error": "No matching baseline layers found."}), 500
+
+        highest = max(ratios.values())
+
+        if highest >= 2.0:
+            result = "High Deviation"
+        elif highest >= 1.5:
+            result = "Needs Review"
+        else:
+            result = "Looks Normal"
+
+        record = {
+            "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "model": "distilgpt2",
+            "model_sha256": model_hash,
+            "prompt": prompt,
+            "result": result,
+            "highest_ratio": highest,
+            "activations": activations,
+            "ratios": ratios
+        }
+
+        save_scan(record)
+
+        return jsonify({
+            **record,
+            "note": "Activation deviation is an indicator for review, not proof of a backdoor."
+        })
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/history")
+def history():
+    if not HISTORY_FILE.exists():
+        return jsonify([])
+
+    try:
+        return jsonify(json.loads(HISTORY_FILE.read_text(encoding="utf-8")))
+    except (json.JSONDecodeError, OSError):
+        return jsonify({"error": "Could not read scan history."}), 500
+
+
+@app.route("/api/report")
+def report():
+    if not HISTORY_FILE.exists():
+        return jsonify({"error": "No scan history available."}), 404
+
+    report_data = {
+        "project": "NeuroFence",
+        "report_generated": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "model": "distilgpt2",
+        "model_sha256": model_hash,
+        "scans": json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+    }
+
+    file_data = io.BytesIO(
+        json.dumps(report_data, indent=2).encode("utf-8")
+    )
+    file_data.seek(0)
+
+    return send_file(
+        file_data,
+        mimetype="application/json",
+        as_attachment=True,
+        download_name="NeuroFence_Security_Report.json"
+    )
+
+
+if __name__ == "__main__":
+    thread = threading.Thread(target=load_neurofence, daemon=True)
+    thread.start()
+
+    app.run(host="127.0.0.1", port=5000, debug=False)
