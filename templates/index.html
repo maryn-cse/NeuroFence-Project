@@ -1,347 +1,118 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeuroFence | AI Model Security Scanner</title>
+async function loadStatus() {
+    const statusElement = document.getElementById("modelStatus");
+    const hashElement = document.getElementById("hash");
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+    try {
+        const response = await fetch("/api/status", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("API error: " + response.status);
         }
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #080d18;
-            color: #e5e7eb;
-            min-height: 100vh;
-        }
+        const data = await response.json();
 
-        .layout {
-            display: flex;
-            min-height: 100vh;
-        }
+        statusElement.textContent = data.status || "Unknown";
+        hashElement.textContent = data.sha256 || "Not available";
 
-        aside {
-            width: 235px;
-            background: #0d1423;
-            border-right: 1px solid #263247;
-            padding: 28px 20px;
-        }
+    } catch (error) {
+        statusElement.textContent = "Connection error";
+        hashElement.textContent = error.message;
+        console.error("Status error:", error);
+    }
+}
 
-        .logo {
-            color: #42e8c5;
-            font-size: 23px;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
+async function scanPrompt() {
+    const prompt = document.getElementById("prompt").value.trim();
+    const button = document.getElementById("scanButton");
+    const status = document.getElementById("scanStatus");
 
-        .subtitle {
-            color: #8190a8;
-            font-size: 12px;
-            margin-bottom: 40px;
-        }
-
-        .nav {
-            padding: 13px;
-            border-radius: 8px;
-            background: #17253a;
-            color: #42e8c5;
-            margin-bottom: 10px;
-        }
-
-        main {
-            flex: 1;
-            padding: 35px;
-            max-width: 1400px;
-        }
-
-        h1 {
-            font-size: 27px;
-            margin-bottom: 9px;
-        }
-
-        .description {
-            color: #91a0b7;
-            margin-bottom: 28px;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-bottom: 25px;
-        }
-
-        .card, .panel {
-            background: #111c2e;
-            border: 1px solid #27364d;
-            border-radius: 12px;
-            padding: 22px;
-        }
-
-        .card p {
-            color: #94a3b8;
-            font-size: 13px;
-            margin-bottom: 13px;
-        }
-
-        .card h2 {
-            color: #42e8c5;
-            font-size: 20px;
-            overflow-wrap: anywhere;
-        }
-
-        .panel {
-            margin-bottom: 22px;
-        }
-
-        .panel h3 {
-            margin-bottom: 18px;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 110px;
-            resize: vertical;
-            background: #080f1d;
-            color: white;
-            border: 1px solid #35455f;
-            border-radius: 8px;
-            padding: 14px;
-            font-size: 15px;
-            outline: none;
-        }
-
-        textarea:focus {
-            border-color: #42e8c5;
-        }
-
-        button {
-            margin-top: 15px;
-            background: #19b99b;
-            color: #061510;
-            border: none;
-            border-radius: 8px;
-            padding: 13px 25px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: wait;
-        }
-
-        .status {
-            margin-top: 15px;
-            color: #94a3b8;
-        }
-
-        .result {
-            font-size: 23px;
-            font-weight: bold;
-            margin-bottom: 12px;
-        }
-
-        .normal { color: #42e8a0; }
-        .review { color: #facc15; }
-        .high { color: #fb7185; }
-
-        .layer-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-        }
-
-        .layer {
-            background: #1a2940;
-            padding: 17px;
-            border-radius: 8px;
-        }
-
-        .layer span {
-            display: block;
-            color: #9aabc1;
-            font-size: 13px;
-            margin-bottom: 8px;
-        }
-
-        .layer strong {
-            font-size: 20px;
-            color: #42e8c5;
-        }
-
-        .note {
-            color: #91a0b7;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-
-        @media(max-width: 800px) {
-            aside { display: none; }
-            main { padding: 18px; }
-            .cards { grid-template-columns: 1fr; }
-            .layer-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-    </style>
-</head>
-
-<body>
-<div class="layout">
-
-    <aside>
-        <div class="logo">NEUROFENCE</div>
-        <div class="subtitle">AI MODEL SECURITY</div>
-        <div class="nav">◈ Dashboard</div>
-        <div class="nav">◈ Model Scanner</div>
-        <div class="nav">◈ Activation Analysis</div>
-        <div class="nav">◈ Security Reports</div>
-    </aside>
-
-    <main>
-        <h1>AI Model Security Dashboard</h1>
-        <p class="description">
-            LLM Weight Poisoning &amp; Backdoor Scanner
-        </p>
-
-        <section class="cards">
-            <div class="card">
-                <p>MODEL</p>
-                <h2>DistilGPT-2</h2>
-            </div>
-
-            <div class="card">
-                <p>MODEL STATUS</p>
-                <h2 id="modelStatus">Checking...</h2>
-            </div>
-
-            <div class="card">
-                <p>SECURITY ENGINE</p>
-                <h2>PyTorch Hooks</h2>
-            </div>
-        </section>
-
-        <section class="panel">
-            <h3>Model Fingerprint (SHA-256)</h3>
-            <p id="hash" class="note">Waiting for model...</p>
-        </section>
-
-        <section class="panel">
-            <h3>Prompt Security Scanner</h3>
-            <textarea id="prompt"
-                placeholder="Enter a prompt to analyze..."></textarea>
-            <br>
-            <button id="scanButton" onclick="scanPrompt()">
-                Scan Prompt
-            </button>
-            <p id="scanStatus" class="status">Ready to scan.</p>
-        </section>
-
-        <section class="panel" id="resultPanel" hidden>
-            <h3>Scan Result</h3>
-            <div id="result" class="result"></div>
-            <p id="ratio"></p>
-            <br>
-            <h3>Layer Activation Analysis</h3>
-            <div id="layers" class="layer-grid"></div>
-            <br>
-            <p id="note" class="note"></p>
-        </section>
-    </main>
-</div>
-
-<script>
-    async function loadStatus() {
-        try {
-            const response = await fetch("/api/status");
-            const data = await response.json();
-
-            document.getElementById("modelStatus").textContent = data.status;
-            document.getElementById("hash").textContent =
-                data.sha256 || "Not available yet";
-        } catch (error) {
-            document.getElementById("modelStatus").textContent =
-                "Connection error";
-        }
+    if (!prompt) {
+        status.textContent = "Please enter a prompt.";
+        return;
     }
 
-    async function scanPrompt() {
-        const prompt = document.getElementById("prompt").value.trim();
-        const button = document.getElementById("scanButton");
-        const status = document.getElementById("scanStatus");
+    button.disabled = true;
+    status.textContent = "Scanning model...";
+    document.getElementById("resultPanel").hidden = true;
 
-        if (!prompt) {
-            status.textContent = "Please enter a prompt.";
-            return;
+    try {
+        const response = await fetch("/api/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Scan failed");
         }
 
-        button.disabled = true;
-        status.textContent = "Scanning model...";
-        document.getElementById("resultPanel").hidden = true;
+        document.getElementById("resultPanel").hidden = false;
 
-        try {
-            const response = await fetch("/api/scan", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({prompt: prompt})
-            });
+        const result = document.getElementById("result");
+        result.textContent = data.result;
+        result.className = "result";
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Scan failed");
-            }
-
-            document.getElementById("resultPanel").hidden = false;
-
-            const result = document.getElementById("result");
-            result.textContent = data.result;
-            result.className = "result";
-
-            if (data.result === "Looks Normal") {
-                result.classList.add("normal");
-            } else if (data.result === "Needs Review") {
-                result.classList.add("review");
-            } else {
-                result.classList.add("high");
-            }
-
-            document.getElementById("ratio").textContent =
-                "Highest activation ratio: " + data.highest_ratio + "x";
-
-            document.getElementById("note").textContent = data.note;
-
-            const layers = document.getElementById("layers");
-            layers.innerHTML = "";
-
-            for (const [name, value] of Object.entries(data.ratios)) {
-                const item = document.createElement("div");
-                item.className = "layer";
-
-                const label = document.createElement("span");
-                label.textContent = name;
-
-                const number = document.createElement("strong");
-                number.textContent = value + "x";
-
-                item.append(label, number);
-                layers.appendChild(item);
-            }
-
-            status.textContent = "Scan completed.";
-        } catch (error) {
-            status.textContent = error.message;
-        } finally {
-            button.disabled = false;
+        if (data.result === "Looks Normal") {
+            result.classList.add("normal");
+        } else if (data.result === "Needs Review") {
+            result.classList.add("review");
+        } else {
+            result.classList.add("high");
         }
+
+        document.getElementById("ratio").textContent =
+            Number(data.highest_ratio).toFixed(3) + "x";
+
+        document.getElementById("note").textContent = data.note || "";
+
+        const layers = document.getElementById("layers");
+        layers.replaceChildren();
+
+        for (const [name, rawValue] of Object.entries(data.ratios)) {
+            const value = Number(rawValue);
+            const item = document.createElement("div");
+            item.className = "layer";
+
+            const top = document.createElement("div");
+            top.className = "layer-top";
+
+            const label = document.createElement("span");
+            label.textContent = name;
+
+            const number = document.createElement("strong");
+            number.textContent = value.toFixed(3) + "x";
+
+            top.append(label, number);
+
+            const track = document.createElement("div");
+            track.className = "heat-track";
+
+            const fill = document.createElement("div");
+            fill.className = "heat-fill";
+            fill.style.width = Math.min(value / 3 * 100, 100) + "%";
+
+            fill.classList.add(
+                value >= 2 ? "heat-high" :
+                value >= 1.5 ? "heat-medium" : "heat-low"
+            );
+
+            track.appendChild(fill);
+            item.append(top, track);
+            layers.appendChild(item);
+        }
+
+        status.textContent = "Scan completed successfully.";
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
     }
+}
 
-    loadStatus();
-    setInterval(loadStatus, 3000);
-</script>
-</body>
-</html>
+loadStatus();
