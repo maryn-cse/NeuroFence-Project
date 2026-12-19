@@ -1,9 +1,467 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroFence | AI Model Security Scanner</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080d18;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        aside {
+            width: 235px;
+            flex-shrink: 0;
+            background: #0d1423;
+            border-right: 1px solid #263247;
+            padding: 28px 20px;
+        }
+
+        .logo {
+            color: #42e8c5;
+            font-size: 23px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #8190a8;
+            font-size: 12px;
+            margin-bottom: 40px;
+        }
+
+        .nav {
+            padding: 13px;
+            border-radius: 8px;
+            background: #17253a;
+            color: #42e8c5;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        main {
+            flex: 1;
+            padding: 35px;
+            max-width: 1400px;
+            min-width: 0;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 9px;
+        }
+
+        .description {
+            color: #91a0b7;
+            margin-bottom: 28px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: #111c2e;
+            border: 1px solid #27364d;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 13px;
+        }
+
+        .card h2 {
+            color: #42e8c5;
+            font-size: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        .panel {
+            margin-bottom: 22px;
+        }
+
+        .panel h3 {
+            margin-bottom: 18px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 110px;
+            resize: vertical;
+            background: #080f1d;
+            color: white;
+            border: 1px solid #35455f;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #42e8c5;
+        }
+
+        button {
+            margin-top: 15px;
+            background: #19b99b;
+            color: #061510;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #42e8c5;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .status {
+            margin-top: 15px;
+            color: #94a3b8;
+        }
+
+        .result {
+            font-size: 23px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .normal { color: #42e8a0; }
+        .review { color: #facc15; }
+        .high { color: #fb7185; }
+
+        .layer-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .layer {
+            background: #1a2940;
+            padding: 17px;
+            border-radius: 8px;
+            border: 1px solid #35455f;
+        }
+
+        .layer-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .layer-top span {
+            color: #9aabc1;
+            font-size: 13px;
+        }
+
+        .layer-top strong {
+            font-size: 17px;
+            color: #ffffff;
+        }
+
+        .heat-track {
+            height: 12px;
+            background: #080f1d;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .heat-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s ease;
+        }
+
+        .heat-low { background: #42e8a0; }
+        .heat-medium { background: #facc15; }
+        .heat-high { background: #fb7185; }
+
+        .heat-legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+            color: #9aabc1;
+            font-size: 12px;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .note {
+            color: #91a0b7;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .ratio-box {
+            background: #080f1d;
+            border: 1px solid #27364d;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .history-table th {
+            color: #42e8c5;
+            background: #17253a;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 13px;
+            border-bottom: 1px solid #27364d;
+        }
+
+        .history-table tr:hover {
+            background: #17253a;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 18px;
+        }
+
+        .history-result {
+            color: #fb7185;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: 30px;
+        }
+
+        @media(max-width: 800px) {
+            aside { display: none; }
+            main { padding: 18px; }
+            .cards { grid-template-columns: 1fr; }
+            .layer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside>
+        <div class="logo">NEUROFENCE</div>
+        <div class="subtitle">AI MODEL SECURITY</div>
+
+        <div class="nav">◈ Dashboard</div>
+        <div class="nav">◈ Model Scanner</div>
+        <div class="nav">◈ Activation Analysis</div>
+        <div class="nav">◈ Security Reports</div>
+    </aside>
+
+    <main>
+
+        <h1>AI Model Security Dashboard</h1>
+
+        <p class="description">
+            LLM Weight Poisoning &amp; Backdoor Scanner
+        </p>
+
+        <!-- MODEL INFORMATION -->
+
+        <section class="cards">
+
+            <div class="card">
+                <p>MODEL</p>
+                <h2>DistilGPT-2</h2>
+            </div>
+
+            <div class="card">
+                <p>MODEL STATUS</p>
+                <h2 id="modelStatus">Checking...</h2>
+            </div>
+
+            <div class="card">
+                <p>SECURITY ENGINE</p>
+                <h2>PyTorch Hooks</h2>
+            </div>
+
+        </section>
+
+        <!-- MODEL FINGERPRINT -->
+
+        <section class="panel">
+            <h3>Model Fingerprint (SHA-256)</h3>
+            <p id="hash" class="note">Waiting for model...</p>
+        </section>
+
+        <!-- PROMPT SCANNER -->
+
+        <section class="panel">
+
+            <h3>Prompt Security Scanner</h3>
+
+            <textarea
+                id="prompt"
+                placeholder="Enter a prompt to analyze..."
+            ></textarea>
+
+            <br>
+
+            <button id="scanButton" onclick="scanPrompt()">
+                Scan Prompt
+            </button>
+
+            <p id="scanStatus" class="status">
+                Ready to scan.
+            </p>
+
+        </section>
+
+        <!-- SCAN RESULT -->
+
+        <section class="panel" id="resultPanel" hidden>
+
+            <h3>Scan Result</h3>
+
+            <div id="result" class="result"></div>
+
+            <div class="ratio-box">
+                <p class="note">Highest Activation Ratio</p>
+                <h2 id="ratio"></h2>
+            </div>
+
+            <h3>Layer Activation Heatmap</h3>
+
+            <p class="note">
+                Visual representation of layer activation ratios
+                compared with the baseline.
+            </p>
+
+            <br>
+
+            <div id="layers" class="layer-grid"></div>
+
+            <div class="heat-legend">
+                <span>
+                    <i class="legend-dot" style="background:#42e8a0"></i>
+                    Below 1.5x
+                </span>
+
+                <span>
+                    <i class="legend-dot" style="background:#facc15"></i>
+                    1.5x – 1.99x
+                </span>
+
+                <span>
+                    <i class="legend-dot" style="background:#fb7185"></i>
+                    2.0x and above
+                </span>
+            </div>
+
+            <br>
+
+            <p id="note" class="note"></p>
+
+        </section>
+
+        <!-- SCAN HISTORY -->
+
+        <section class="panel">
+
+            <h3>Scan History</h3>
+
+            <p class="note">
+                Previous AI model security scan records
+            </p>
+
+            <div class="table-wrapper">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Prompt</th>
+                            <th>Result</th>
+                            <th>Highest Ratio</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTable">
+                        <tr>
+                            <td colspan="4">Loading history...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <button onclick="loadHistory()">
+                Refresh History
+            </button>
+
+        </section>
+
+        <footer class="note">
+            NeuroFence | LLM Security Research Project
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+
+// MODEL STATUS
+
 async function loadStatus() {
-    const statusElement = document.getElementById("modelStatus");
-    const hashElement = document.getElementById("hash");
+
+    const statusElement =
+        document.getElementById("modelStatus");
+
+    const hashElement =
+        document.getElementById("hash");
 
     try {
+
         const response = await fetch("/api/status", {
             cache: "no-store"
         });
@@ -14,20 +472,34 @@ async function loadStatus() {
 
         const data = await response.json();
 
-        statusElement.textContent = data.status || "Unknown";
-        hashElement.textContent = data.sha256 || "Not available";
+        statusElement.textContent =
+            data.status || "Unknown";
+
+        hashElement.textContent =
+            data.sha256 || "Not available";
 
     } catch (error) {
+
         statusElement.textContent = "Connection error";
         hashElement.textContent = error.message;
+
         console.error("Status error:", error);
     }
 }
 
+
+// PROMPT SECURITY SCANNER
+
 async function scanPrompt() {
-    const prompt = document.getElementById("prompt").value.trim();
-    const button = document.getElementById("scanButton");
-    const status = document.getElementById("scanStatus");
+
+    const prompt =
+        document.getElementById("prompt").value.trim();
+
+    const button =
+        document.getElementById("scanButton");
+
+    const status =
+        document.getElementById("scanStatus");
 
     if (!prompt) {
         status.textContent = "Please enter a prompt.";
@@ -35,14 +507,23 @@ async function scanPrompt() {
     }
 
     button.disabled = true;
+
     status.textContent = "Scanning model...";
+
     document.getElementById("resultPanel").hidden = true;
 
     try {
+
         const response = await fetch("/api/scan", {
+
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
             body: JSON.stringify({ prompt })
+
         });
 
         const data = await response.json();
@@ -53,28 +534,40 @@ async function scanPrompt() {
 
         document.getElementById("resultPanel").hidden = false;
 
-        const result = document.getElementById("result");
+        const result =
+            document.getElementById("result");
+
         result.textContent = data.result;
         result.className = "result";
 
         if (data.result === "Looks Normal") {
+
             result.classList.add("normal");
+
         } else if (data.result === "Needs Review") {
+
             result.classList.add("review");
+
         } else {
+
             result.classList.add("high");
         }
 
         document.getElementById("ratio").textContent =
             Number(data.highest_ratio).toFixed(3) + "x";
 
-        document.getElementById("note").textContent = data.note || "";
+        document.getElementById("note").textContent =
+            data.note || "";
 
-        const layers = document.getElementById("layers");
+        const layers =
+            document.getElementById("layers");
+
         layers.replaceChildren();
 
         for (const [name, rawValue] of Object.entries(data.ratios)) {
+
             const value = Number(rawValue);
+
             const item = document.createElement("div");
             item.className = "layer";
 
@@ -94,25 +587,124 @@ async function scanPrompt() {
 
             const fill = document.createElement("div");
             fill.className = "heat-fill";
-            fill.style.width = Math.min(value / 3 * 100, 100) + "%";
 
-            fill.classList.add(
-                value >= 2 ? "heat-high" :
-                value >= 1.5 ? "heat-medium" : "heat-low"
-            );
+            fill.style.width =
+                Math.min((value / 3) * 100, 100) + "%";
+
+            if (value >= 2) {
+
+                fill.classList.add("heat-high");
+
+            } else if (value >= 1.5) {
+
+                fill.classList.add("heat-medium");
+
+            } else {
+
+                fill.classList.add("heat-low");
+            }
 
             track.appendChild(fill);
             item.append(top, track);
             layers.appendChild(item);
         }
 
-        status.textContent = "Scan completed successfully.";
+        status.textContent =
+            "Scan completed successfully.";
+
+        // Refresh history after successful scan
+        await loadHistory();
 
     } catch (error) {
+
         status.textContent = error.message;
+
     } finally {
+
         button.disabled = false;
     }
 }
 
+
+// SCAN HISTORY
+
+async function loadHistory() {
+
+    const table =
+        document.getElementById("historyTable");
+
+    try {
+
+        const response = await fetch("/api/history", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load history");
+        }
+
+        const records = await response.json();
+
+        table.replaceChildren();
+
+        if (!records.length) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.textContent = "No scan records found.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+            return;
+        }
+
+        records.forEach(record => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                record.timestamp
+                    ? new Date(record.timestamp).toLocaleString()
+                    : "Unknown",
+                record.prompt || "-",
+                record.result || "-",
+                Number(record.highest_ratio).toFixed(3) + "x"
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                if (index === 2 &&
+                    record.result === "High Deviation") {
+                    cell.className = "history-result";
+                }
+
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+    } catch (error) {
+
+        console.error("History error:", error);
+        table.textContent = "History loading failed.";
+    }
+}
+
+
+// INITIALIZE DASHBOARD
+
 loadStatus();
+loadHistory();
+
+</script>
+
+</body>
+</html>
