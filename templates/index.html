@@ -86,6 +86,35 @@
             padding: 22px;
         }
 
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: #111c2e;
+            border: 1px solid #27364d;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .stat-card p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+            color: #42e8c5;
+        }
+
+        .stat-card.normal-stat h2 { color: #42e8a0; }
+        .stat-card.review-stat h2 { color: #facc15; }
+        .stat-card.high-stat h2 { color: #fb7185; }
+
         .card p {
             color: #94a3b8;
             font-size: 13px;
@@ -276,7 +305,12 @@
             aside { display: none; }
             main { padding: 18px; }
             .cards { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .layer-grid { grid-template-columns: 1fr; }
+        }
+
+        @media(max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -320,6 +354,32 @@
             <div class="card">
                 <p>SECURITY ENGINE</p>
                 <h2>PyTorch Hooks</h2>
+            </div>
+
+        </section>
+
+        <!-- SCAN STATISTICS -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>TOTAL SCANS</p>
+                <h2 id="totalScans">0</h2>
+            </div>
+
+            <div class="stat-card normal-stat">
+                <p>LOOKS NORMAL</p>
+                <h2 id="normalScans">0</h2>
+            </div>
+
+            <div class="stat-card review-stat">
+                <p>NEEDS REVIEW</p>
+                <h2 id="reviewScans">0</h2>
+            </div>
+
+            <div class="stat-card high-stat">
+                <p>HIGH DEVIATION</p>
+                <h2 id="highScans">0</h2>
             </div>
 
         </section>
@@ -612,8 +672,9 @@ async function scanPrompt() {
         status.textContent =
             "Scan completed successfully.";
 
-        // Refresh history after successful scan
+        // Refresh history and statistics after successful scan
         await loadHistory();
+        await loadStatistics();
 
     } catch (error) {
 
@@ -699,10 +760,44 @@ async function loadHistory() {
 }
 
 
+// SCAN STATISTICS
+
+async function loadStatistics() {
+
+    try {
+        const response = await fetch("/api/statistics", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load scan statistics");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("totalScans").textContent =
+            data.total_scans ?? 0;
+
+        document.getElementById("normalScans").textContent =
+            data.normal ?? 0;
+
+        document.getElementById("reviewScans").textContent =
+            data.needs_review ?? 0;
+
+        document.getElementById("highScans").textContent =
+            data.high_deviation ?? 0;
+
+    } catch (error) {
+        console.error("Statistics error:", error);
+    }
+}
+
+
 // INITIALIZE DASHBOARD
 
 loadStatus();
 loadHistory();
+loadStatistics();
 
 </script>
 
