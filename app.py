@@ -177,6 +177,26 @@ def history():
         }), 500
 
 
+# Clear scan history API
+@app.route("/api/history/clear", methods=["POST"])
+def clear_history():
+
+    try:
+        with lock:
+            HISTORY_FILE.write_text("[]", encoding="utf-8")
+
+        return jsonify({
+            "success": True,
+            "message": "Scan history cleared successfully."
+        })
+
+    except OSError as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
 # Scan statistics API
 @app.route("/api/statistics")
 def statistics():

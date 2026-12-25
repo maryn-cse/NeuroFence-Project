@@ -498,6 +498,13 @@
                 Refresh History
             </button>
 
+            <button
+                onclick="clearHistory()"
+                style="background:#fb7185; margin-left:10px;"
+            >
+                Clear History
+            </button>
+
         </section>
 
         <footer class="note">
@@ -756,6 +763,43 @@ async function loadHistory() {
 
         console.error("History error:", error);
         table.textContent = "History loading failed.";
+    }
+}
+
+
+// CLEAR SCAN HISTORY
+
+async function clearHistory() {
+
+    const confirmed = confirm(
+        "Are you sure you want to permanently delete all scan history?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/history/clear", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to clear scan history.");
+        }
+
+        alert(data.message || "Scan history cleared successfully.");
+
+        await loadHistory();
+        await loadStatistics();
+
+        document.getElementById("resultPanel").hidden = true;
+
+    } catch (error) {
+        alert(error.message);
+        console.error("Clear history error:", error);
     }
 }
 
