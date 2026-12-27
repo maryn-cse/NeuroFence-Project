@@ -28,6 +28,10 @@ def save_scan(record):
             history = json.loads(
                 HISTORY_FILE.read_text(encoding="utf-8")
             )
+
+            if not isinstance(history, list):
+                history = []
+
         except (json.JSONDecodeError, OSError):
             history = []
 
@@ -79,18 +83,34 @@ def status():
 @app.route("/api/scan", methods=["POST"])
 def scan():
 
+    # Validate JSON request
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "Invalid request. Please send valid JSON data."
+        }), 400
+
+    # Validate prompt input
+    prompt = data.get("prompt")
+
+    if not isinstance(prompt, str):
+        return jsonify({
+            "error": "Prompt must be text."
+        }), 400
+
+    prompt = prompt.strip()
+
+    if not prompt:
+        return jsonify({
+            "error": "Please enter a valid prompt."
+        }), 400
+
+    # Check model status
     if model is None:
         return jsonify({
             "error": "Model is not loaded yet."
         }), 503
-
-    data = request.get_json(silent=True) or {}
-    prompt = data.get("prompt", "").strip()
-
-    if not prompt:
-        return jsonify({
-            "error": "Please enter a prompt."
-        }), 400
 
     try:
         with lock:
@@ -169,9 +189,12 @@ def history():
             HISTORY_FILE.read_text(encoding="utf-8")
         )
 
+        if not isinstance(records, list):
+            raise ValueError("Invalid scan history format.")
+
         return jsonify(records)
 
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError, ValueError):
         return jsonify({
             "error": "Could not read scan history."
         }), 500
@@ -214,6 +237,9 @@ def statistics():
             HISTORY_FILE.read_text(encoding="utf-8")
         )
 
+        if not isinstance(records, list):
+            raise ValueError("Invalid scan history format.")
+
         return jsonify({
             "total_scans": len(records),
 
@@ -233,7 +259,7 @@ def statistics():
             )
         })
 
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError, ValueError):
         return jsonify({
             "error": "Could not calculate statistics."
         }), 500
@@ -252,6 +278,9 @@ def report():
         records = json.loads(
             HISTORY_FILE.read_text(encoding="utf-8")
         )
+
+        if not isinstance(records, list):
+            raise ValueError("Invalid scan history format.")
 
         report_data = {
             "project": "NeuroFence",
@@ -276,7 +305,7 @@ def report():
             download_name="NeuroFence_Security_Report.json"
         )
 
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError, ValueError):
         return jsonify({
             "error": "Could not generate security report."
         }), 500
